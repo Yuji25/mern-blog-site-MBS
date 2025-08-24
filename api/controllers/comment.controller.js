@@ -1,4 +1,5 @@
 import Comment from '../models/comment.model.js';
+import { errorHandler } from '../utils/error.js';
 
 export const createComment = async (req, res, next) => {
   try {
@@ -120,6 +121,41 @@ export const getcomments = async (req, res, next) => {
       createdAt: { $gte: oneMonthAgo },
     });
     res.status(200).json({ comments, totalComments, lastMonthComments });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addReply = async (req, res, next) => {
+  try {
+    const { content } = req.body;
+    const { commentId } = req.params;
+
+    if (!content) {
+      return next(errorHandler(400, 'Reply content is required'));
+    }
+
+    const comment = await Comment.findById(commentId);
+    if (!comment) {
+      return next(errorHandler(404, 'Comment not found'));
+    }
+
+  if (!req.user || !req.user.id) {
+    return next(errorHandler(401, 'Authentication required to reply'));
+  }
+  const userId = req.user.id;
+
+    const newReply = {
+      content,
+      userId,
+    };
+
+    comment.replies.push(newReply);
+    await comment.save();
+
+    const addedReply =
+      comment.replies[comment.replies.length - 1];
+    res.status(201).json(addedReply);
   } catch (error) {
     next(error);
   }

@@ -9,7 +9,11 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
   const [user, setUser] = useState({});
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState(comment.content);
+  const [showReplyForm, setShowReplyForm] = useState(false);
+  const [replyContent, setReplyContent] = useState('');
+  const [replies, setReplies] = useState(comment.replies || []);
   const { currentUser } = useSelector((state) => state.user);
+
   useEffect(() => {
     const getUser = async () => {
       try {
@@ -23,6 +27,7 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
       }
     };
     getUser();
+    setReplies(comment.replies || []);
   }, [comment]);
 
   const handleEdit = () => {
@@ -49,6 +54,29 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
       console.log(error.message);
     }
   };
+
+  const handleReply = async () => {
+    if (!replyContent.trim()) return;
+    try {
+      const res = await fetch(`/api/comment/${comment._id}/reply`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          // You may need to add auth headers if required
+        },
+        body: JSON.stringify({ content: replyContent }),
+      });
+      if (res.ok) {
+        const newReply = await res.json();
+        setReplies([...replies, newReply]);
+        setReplyContent('');
+        setShowReplyForm(false);
+      }
+    } catch (error) {
+      console.log(error.message);
+    }
+  };
+
   return (
     <div className='flex p-4 border-b dark:border-gray-600 text-sm'>
       <div className='flex-shrink-0 mr-3'>
@@ -134,10 +162,54 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
                     </button>
                   </>
                 )}
+              <button
+                type='button'
+                className='text-gray-400 hover:text-green-500 ml-2'
+                onClick={() => setShowReplyForm(!showReplyForm)}
+              >
+                Reply
+              </button>
             </div>
+            {/* Reply form */}
+            {showReplyForm && (
+              !currentUser ? (
+                <div className='mt-2 text-sm text-teal-500'>
+                  You must be <a href='/sign-in' className='text-blue-500 underline'>logged in</a> to reply.
+                </div>
+              ) : (
+                <div className='mt-2'>
+                  <Textarea
+                    rows={2}
+                    value={replyContent}
+                    onChange={(e) => setReplyContent(e.target.value)}
+                    placeholder='Write a reply...'
+                  />
+                  <div className='flex gap-2 mt-1'>
+                    <Button size='sm' onClick={handleReply}>
+                      Submit Reply
+                    </Button>
+                    <Button size='sm' color='gray' onClick={() => setShowReplyForm(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )
+            )}
+            {/* Replies */}
+            {replies && replies.length > 0 && (
+              <div className='mt-3 ml-6 border-l pl-3'>
+                <p className='text-xs text-gray-400 mb-1'>Replies:</p>
+                {replies.map((reply, idx) => (
+                  <div key={idx} className='mb-2'>
+                    <span className='font-bold text-xs'>@{reply.userId}:</span>
+                    <span className='ml-1 text-gray-600'>{reply.content}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
     </div>
-  );
+  )
 }

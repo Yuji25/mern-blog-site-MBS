@@ -8,6 +8,7 @@ import {
   getcomments,
   likeComment,
 } from '../controllers/comment.controller.js';
+import { addReply } from '../controllers/comment.controller.js';
 
 const router = express.Router();
 
@@ -17,5 +18,6 @@ router.put('/likeComment/:commentId', verifyToken, likeComment);
 router.put('/editComment/:commentId', verifyToken, editComment);
 router.delete('/deleteComment/:commentId', verifyToken, deleteComment);
 router.get('/getcomments', verifyToken, getcomments);
+router.post('/:commentId/reply', verifyToken, addReply);
 
 export default router;
